@@ -1,0 +1,1340 @@
+/* Final updated styles.css
+   - Dark-mode "toning" implemented as a background-only overlay (does NOT dim text/buttons)
+     using .full-section::before (overlay) and .section-inner { z-index:1 } so content stays fully readable.
+   - Bubble (SF) circle fixed size and protected from flex shrink; supports inserting an <img> inside (.bubble img).
+   - Footer expanded: large, black, with structured grid (.footer-grid) containing anchor links, buttons and info.
+   - Accent color unified (no blue). Primary CTAs and buy buttons use --accent and remain readable in both themes.
+   - Mobile menu / header / cart drawer styles preserved and adjusted where needed.
+   - FAQ accordion remains smooth; JS should set/remove hidden + inline maxHeight as before.
+*/
+
+/* =========================
+   Box sizing & base
+   ========================= */
+html { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: inherit; }
+
+:root{
+  --header-h: 76px;
+  --max-width: 1200px;
+  --radius: 12px;
+
+  --transition: 320ms cubic-bezier(.2,.9,.2,1);
+  --transition-fast: 180ms cubic-bezier(.2,.9,.2,1);
+
+  /* canonical section base colors (these do NOT change across themes) */
+  --hero-bg-base: #0b0b0b;      /* hero: dark */
+  --projects-bg-base: #ffffff;  /* catalog: white */
+  --faq-bg-base: #000000;       /* faq: black */
+  --about-bg-base: #ffffff;     /* about: white */
+  --contacts-bg-base: #222629;  /* contacts: dark gray */
+
+  /* text bases */
+  --hero-text-base: #ffffff;
+  --projects-text-base: #111111;
+  --faq-text-base: #ffffff;
+  --about-text-base: #111111;
+  --contacts-text-base: #f3f3f3;
+
+  /* card defaults for catalog (light) */
+  --card-bg-base: #ffffff;
+  --card-text-base: #111111;
+  --card-border-base: rgba(0,0,0,0.06);
+  --card-shadow-base: 0 14px 40px rgba(12,18,26,0.06);
+
+  /* accent (no blue) */
+  --accent: #0b6b5a;
+  --accent-contrast: #ffffff;
+
+  /* header/fotter defaults (will be swapped by theme) */
+  --header-bg-light: rgba(255,255,255,0.96);
+  --header-border-light: rgba(0,0,0,0.06);
+  --header-foreground-light: #111;
+
+  --header-bg-dark: rgba(8,8,8,0.88);
+  --header-border-dark: rgba(255,255,255,0.04);
+  --header-foreground-dark: #fff;
+
+  /* cart */
+  --cart-bg-light: rgba(255,255,255,0.98);
+  --cart-text-light: #111;
+
+  --cart-bg-dark: #0f1113;
+  --cart-text-dark: #fff;
+
+  /* dark overlay tint applied to section backgrounds only, not to content */
+  --dark-overlay: rgba(0,0,0,0.46);
+
+  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+/* -------------------------
+   Themes: light / dark
+   - NOTE: canonical base colors are preserved; dark mode only applies a background overlay
+     so the "base" background remains same but visually toned.
+   ------------------------- */
+html[data-theme="light"]{
+  --page-bg: var(--projects-bg-base);
+  --page-text: var(--projects-text-base);
+
+  --hero-bg: var(--hero-bg-base);
+  --hero-text: var(--hero-text-base);
+
+  --projects-bg: var(--projects-bg-base);
+  --projects-text: var(--projects-text-base);
+
+  --faq-bg: var(--faq-bg-base);
+  --faq-text: var(--faq-text-base);
+
+  --about-bg: var(--about-bg-base);
+  --about-text: var(--about-text-base);
+
+  --contacts-bg: var(--contacts-bg-base);
+  --contacts-text: var(--contacts-text-base);
+
+  --card-bg: var(--card-bg-base);
+  --card-text: var(--card-text-base);
+  --card-border: var(--card-border-base);
+  --card-shadow: var(--card-shadow-base);
+
+  --header-bg: var(--header-bg-light);
+  --header-border: var(--header-border-light);
+  --header-foreground: var(--header-foreground-light);
+
+  --cart-bg: var(--cart-bg-light);
+  --cart-text: var(--cart-text-light);
+
+  --footer-bg: #000;
+  --footer-text: #fff;
+
+  /* overlay off in light theme */
+  --section-overlay: rgba(0,0,0,0);
+}
+
+html[data-theme="dark"]{
+  --page-bg: #070708;
+  --page-text: #eaeaea;
+
+  /* preserve canonical bases but apply overlay via .full-section::before (see below) */
+  --hero-bg: var(--hero-bg-base);
+  --hero-text: var(--hero-text-base);
+
+  --projects-bg: var(--projects-bg-base);
+  --projects-text: var(--projects-text-base);
+
+  --faq-bg: var(--faq-bg-base);
+  --faq-text: var(--faq-text-base);
+
+  --about-bg: var(--about-bg-base);
+  --about-text: var(--about-text-base);
+
+  --contacts-bg: var(--contacts-bg-base);
+  --contacts-text: var(--contacts-text-base);
+
+  /* cards in dark theme should be dark so they contrast against toned backgrounds */
+  --card-bg: #0f1113;
+  --card-text: #fff;
+  --card-border: rgba(255,255,255,0.04);
+  --card-shadow: 0 18px 50px rgba(2,6,23,0.6);
+
+  --header-bg: var(--header-bg-dark);
+  --header-border: var(--header-border-dark);
+  --header-foreground: var(--header-foreground-dark);
+
+  --cart-bg: var(--cart-bg-dark);
+  --cart-text: var(--cart-text-dark);
+
+  --footer-bg: #000;
+  --footer-text: #fff;
+
+  /* overlay value used in .full-section::before to tone backgrounds */
+  --section-overlay: var(--dark-overlay);
+}
+
+/* =========================
+   Global layout & reset
+   ========================= */
+html,body{height:100%}
+body{
+  margin:0;
+  background: var(--page-bg);
+  color: var(--page-text);
+  font-size:16px;
+  line-height:1.45;
+  transition: background var(--transition), color var(--transition);
+}
+.wrap{ max-width:var(--max-width); margin:0 auto; padding:0 20px; box-sizing:border-box; }
+.wrap.narrow{ max-width:980px; }
+
+/* =========================
+   Header / navigation
+   ========================= */
+.site-header{
+  position:fixed; top:0; left:0; right:0;
+  height:var(--header-h);
+  z-index:140;
+  display:flex; align-items:center; justify-content:center;
+  background: var(--header-bg);
+  border-bottom:1px solid var(--header-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background var(--transition), border-color var(--transition);
+  box-sizing:border-box;
+}
+.header-inner{ width:100%; max-width:var(--max-width); margin:0 auto; padding:0 12px; display:flex; align-items:center; justify-content:space-between; }
+.left{ display:flex; align-items:center; gap:12px; min-width:0; }
+
+/* Bubble (SF) fixed size — supports an <img> inside */
+.bubble{
+  flex: 0 0 auto;
+  width:56px;
+  height:56px;
+  min-width:56px;
+  min-height:56px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  background:transparent;
+  border:1px solid var(--header-border);
+}
+.bubble img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+}
+.bubble-initial{ font-weight:800; font-size:18px; color:var(--header-foreground); line-height:1; white-space:nowrap; }
+
+/* brand text */
+.brand-name{ font-weight:800; color:var(--header-foreground); }
+.brand-sub{ font-size:12px; color:var(--header-foreground); opacity:0.85; }
+
+/* nav */
+.nav.desktop{ display:flex; gap:12px; align-items:center; margin-left:12px; }
+.nav.desktop a{ color:var(--header-foreground); text-decoration:none; padding:8px 10px; border-radius:8px; font-weight:700; transition: background var(--transition), color var(--transition); }
+.nav.desktop a:hover{ background: rgba(0,0,0,0.04); }
+
+/* controls */
+.controls{ display:flex; gap:10px; align-items:center; z-index:150; }
+.theme-toggle{ display:inline-flex; align-items:center; gap:10px; padding:8px 12px; border-radius:999px; background:transparent; border:1px solid var(--header-border); color:var(--header-foreground); cursor:pointer; font-weight:800; }
+.theme-toggle .theme-icon{ width:18px; height:18px; border-radius:50%; background:var(--header-foreground); display:inline-block; transition: background var(--transition); }
+.theme-label{ font-size:13px; color:var(--header-foreground); }
+
+/* burger */
+.burger{ display:none; width:44px; height:44px; border-radius:8px; border:1px solid var(--header-border); background:transparent; align-items:center; justify-content:center; cursor:pointer; }
+.burger-lines{ width:18px; height:2px; background:var(--header-foreground); position:relative; display:block; }
+.burger-lines::before, .burger-lines::after{ content:""; position:absolute; left:0; width:100%; height:2px; background:var(--header-foreground); }
+.burger-lines::before{ top:-6px } .burger-lines::after{ top:6px }
+
+/* mobile menu */
+.mobile-menu{ position:fixed; top:0; right:0; bottom:0; width:320px; max-width:80%; background: var(--header-bg); transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.9,.2,1); z-index:160; padding: calc(var(--header-h)+18px) 18px 24px 18px; box-shadow: -24px 0 60px rgba(0,0,0,0.12); overflow-y:auto; }
+.mobile-menu.open{ transform: translateX(0); }
+.mobile-nav a{ display:block; padding:12px; color:var(--header-foreground); text-decoration:none; border-radius:8px; }
+
+/* overlay (for menu / modals) */
+.page-overlay{ position:fixed; inset:0; background: rgba(0,0,0,0.36); z-index:150; opacity:0; pointer-events:none; transition: opacity .22s ease; }
+.page-overlay.visible{ opacity:1; pointer-events:auto; }
+
+/* =========================
+   Main + full-screen sections (snap)
+   ========================= */
+.site-main{
+  padding-top:var(--header-h);
+  min-height:calc(100vh - var(--header-h));
+  overflow-y:auto;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.full-section{
+  min-height: calc(100vh - var(--header-h));
+  display:flex; align-items:center; justify-content:center;
+  scroll-snap-align:start;
+  padding:28px 0;
+  position:relative; /* for overlay pseudo */
+  transition: background var(--transition), color var(--transition);
+}
+.section-inner{ width:100%; }
+.section-inner.wrap{ display:flex; align-items:center; justify-content:space-between; gap:28px; }
+.section-inner.wrap.narrow{ flex-direction:column; align-items:flex-start; }
+
+/* Important: put content above overlay */
+.section-inner{ position:relative; z-index:1; }
+
+/* Background overlay pseudo-element — tints only the background, not the content */
+/* The pseudo is placed below .section-inner content so it won't affect text/buttons */
+.full-section::before{
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--section-overlay, rgba(0,0,0,0));
+  z-index:0;
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+/* Show overlay in dark theme (html[data-theme="dark"]) */
+html[data-theme="dark"] .full-section::before{ opacity: 1; }
+
+/* Per-section canonical backgrounds (these remain the canonical colors) */
+#hero { background: var(--hero-bg); color: var(--hero-text); }
+#projects { background: var(--projects-bg); color: var(--projects-text); }
+#logos { background: var(--faq-bg); color: var(--faq-text); }
+#about { background: var(--about-bg); color: var(--about-text); }
+#contacts { background: var(--contacts-bg); color: var(--contacts-text); }
+
+/* =========================
+   Hero typography & CTA
+   ========================= */
+.hero-title{ font-size:44px; margin:0; font-weight:900; letter-spacing:-0.6px; color:inherit; }
+.hero-sub{ margin:14px 0 20px; color:inherit; opacity:0.92; }
+
+/* Buttons in hero */
+.hero-actions .btn{ margin-top:12px; }
+
+/* =========================
+   Projects / Catalog (light) - keep readable in both themes
+   ========================= */
+.projects-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; width:100%; }
+.project-card{
+  border-radius:var(--radius);
+  overflow:hidden;
+  background: var(--card-bg);
+  color: var(--card-text);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  transition: transform .18s ease, box-shadow .18s ease, border-color var(--transition);
+  display:flex; flex-direction:column; min-height:360px;
+}
+.project-card:hover{ transform: translateY(-6px); box-shadow: 0 28px 60px rgba(12,18,26,0.08); }
+.project-card img{ width:100%; height:180px; object-fit:cover; display:block; background:#f6f6f6; }
+
+/* Project body */
+.proj-body{ padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:12px; flex:1; }
+.proj-top h3{ margin:0; font-size:18px; font-weight:800; color:inherit; }
+.proj-top p{ margin:6px 0 0; color: rgba(0,0,0,0.7); font-size:14px; }
+
+/* Price / buy */
+.price-row{ display:flex; align-items:center; gap:12px; margin-top:6px; }
+.price-now{ font-weight:900; font-size:18px; color:inherit; padding:6px 10px; border-radius:8px; background:transparent; }
+.buy-btn{
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border: 1px solid rgba(0,0,0,0.06);
+  padding:10px 14px;
+  border-radius:10px;
+  font-weight:900;
+  cursor:pointer;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.buy-btn:hover{ transform: translateY(-3px); box-shadow: 0 12px 36px rgba(11,107,90,0.12); }
+
+/* =========================
+   FAQ (#logos) — black base, smooth accordion
+   ========================= */
+#logos .section-title{ color: var(--faq-text); }
+#logos .faq{ width:100%; margin-top:12px; display:flex; flex-direction:column; gap:12px; max-width:920px; }
+#logos .faq-item{ border-radius:12px; overflow:hidden; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.06); box-shadow: 0 10px 30px rgba(0,0,0,0.45); color: var(--faq-text); }
+
+/* question row */
+.faq-question{
+  width:100%; display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:transparent; border:0; color:inherit; font-weight:800; cursor:pointer;
+}
+.faq-chevron{ display:inline-block; width:12px; height:12px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition: transform var(--transition-fast); opacity:0.95; }
+.faq-question[aria-expanded="true"] .faq-chevron{ transform:rotate(45deg); }
+
+/* answer panel — animate max-height/padding/opacity cleanly */
+/* JS should remove [hidden] to open and set inline maxHeight. Closing should set maxHeight=0 then set hidden after transitionend. */
+.faq-answer{
+  overflow:hidden;
+  max-height:0;
+  padding:0 16px;
+  opacity:0;
+  transition: max-height 420ms cubic-bezier(.2,.9,.2,1), padding 260ms ease, opacity 240ms ease;
+  color: rgba(255,255,255,0.92);
+  font-size:15px;
+  line-height:1.5;
+}
+.faq-answer:not([hidden]){ padding:8px 16px 14px; opacity:1; }
+
+/* =========================
+   About & Contacts styling
+   ========================= */
+#about .about-section{ background: transparent; color: var(--about-text); border-radius:12px; padding:28px; }
+#about .lead{ color: var(--about-text); opacity:0.95; font-size:16px; max-width:720px; }
+
+#contacts .contacts-left .section-title{ color: var(--contacts-text); }
+#contacts .contact-pill{ display:inline-block; padding:10px 14px; border-radius:999px; background: rgba(255,255,255,0.04); color: var(--contacts-text); border:1px solid rgba(255,255,255,0.06); text-decoration:none; font-weight:700; }
+
+/* =========================
+   Footer: big & information-rich
+   ========================= */
+.site-footer{
+  background: var(--footer-bg);
+  color: var(--footer-text);
+  padding: 56px 20px;
+  border-top: none;
+}
+.site-footer .foot-inner{
+  max-width:var(--max-width);
+  margin:0 auto;
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:28px;
+  align-items:start;
+  width:100%;
+  box-sizing:border-box;
+}
+/* Footer left: brand + description + social */
+.footer-brand{ display:flex; flex-direction:column; gap:8px; }
+.footer-brand .brand-name{ font-size:22px; font-weight:900; color:var(--footer-text); }
+.footer-brand .brand-sub{ color: rgba(255,255,255,0.75); font-size:14px; }
+
+/* Footer nav / anchors and CTAs */
+.footer-nav{ display:flex; flex-direction:column; gap:8px; }
+.footer-nav a{ color: rgba(255,255,255,0.92); text-decoration:none; font-weight:700; padding:6px 8px; border-radius:8px; }
+.footer-nav a:hover{ text-decoration:underline; }
+
+/* Footer action buttons (anchors as CTAs) */
+.footer-ctas{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+.footer-ctas .btn{ padding:10px 14px; border-radius:10px; font-weight:800; }
+.footer-ctas .btn.primary{ background: var(--accent); color: var(--accent-contrast); }
+
+/* Footer bottom full-width line for legal and extra links */
+.footer-bottom{ grid-column: 1 / -1; margin-top:18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; color: rgba(255,255,255,0.72); font-size:14px; }
+
+/* Make footer single column on small screens */
+@media (max-width:880px){
+  .site-footer .foot-inner{ grid-template-columns: 1fr; text-align:center; align-items:center; }
+  .footer-bottom{ justify-content:center; }
+}
+
+/* =========================
+   Cart drawer (theme-adaptive)
+   ========================= */
+.cart-drawer, #cartDrawer {
+  position: fixed; top:0; right:0; height:100vh; width:360px; max-width:92%; z-index:170;
+  transform: translateX(110%); transition: transform .28s cubic-bezier(.2,.9,.2,1);
+  display:flex; flex-direction:column; overflow:hidden; box-shadow:-24px 0 60px rgba(0,0,0,0.12);
+  background: var(--cart-bg); color: var(--cart-text);
+  border-left: 1px solid rgba(0,0,0,0.06);
+}
+.cart-drawer.open, #cartDrawer.open { transform: translateX(0); }
+.cart-drawer .cart-drawer-header{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid rgba(0,0,0,0.04); }
+.cart-drawer .cart-close{ background:transparent; border:1px solid rgba(0,0,0,0.06); padding:6px 8px; border-radius:8px; cursor:pointer; font-weight:800; }
+
+/* cart content */
+.cart-drawer .cart-content{ flex:1; overflow:auto; padding:12px; }
+.cart-drawer .cart-item{ display:flex; gap:10px; align-items:center; padding:10px; border-radius:10px; background: linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.04)); border:1px solid rgba(0,0,0,0.03); }
+
+/* =========================
+   Buttons & anchors
+   ========================= */
+.btn, .proj-actions a {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:10px 14px; border-radius:10px; font-weight:800; text-decoration:none; cursor:pointer;
+  transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+}
+.btn.primary{ background: var(--accent); color: var(--accent-contrast); border:1px solid rgba(0,0,0,0.06); box-shadow:0 12px 36px rgba(11,107,90,0.08); }
+.btn.outline{ background:transparent; color:inherit; border:1px solid rgba(0,0,0,0.06); }
+
+/* focus */
+a:focus-visible, button:focus-visible { outline: 3px solid rgba(100,150,200,0.12); outline-offset:4px; border-radius:8px; }
+
+/* =========================
+   Small components / gallery left intact
+   ========================= */
+.gallery-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; width:100%; margin-top:12px; }
+.gallery-thumb{ display:block; border-radius:10px; overflow:hidden; border:1px solid rgba(0,0,0,0.06); background:#fff; text-decoration:none; }
+.gallery-thumb img{ display:block; width:100%; height:120px; object-fit:cover; transition: transform .12s ease; }
+.gallery-thumb:hover img{ transform: scale(1.03); }
+
+/* lightbox overlay */
+.lb-overlay{ position:fixed; inset:0; z-index:180; display:flex; align-items:center; justify-content:center; padding:24px; background: rgba(12,12,12,0.86); backdrop-filter: blur(4px); opacity:0; pointer-events:none; transition: opacity .20s ease; }
+.lb-overlay.open{ opacity:1; pointer-events:auto; }
+
+/* =========================
+   Responsive
+   ========================= */
+@media (max-width:980px){
+  .nav.desktop{ display:none; }
+  .burger{ display:flex; }
+  .projects-grid{ grid-template-columns: repeat(2, 1fr); gap:14px; }
+  .header-inner{ padding:0 12px; }
+}
+@media (max-width:640px){
+  .projects-grid{ grid-template-columns: 1fr; }
+  .project-card{ min-height:320px; }
+  .project-card img{ height:160px; }
+  .site-footer{ padding:40px 16px; }
+  .site-footer .foot-inner{ grid-template-columns: 1fr; text-align:center; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce){
+  *{ transition:none!important; }
+  .faq-answer{ transition:none!important; }
+}
+
+/* =========================
+   Notes for integration:
+   - To keep canonical section backgrounds (white/black/gray) but make them look "toned" in dark mode,
+     the stylesheet uses an overlay (.full-section::before) that is visible only when html[data-theme="dark"].
+     This overlay has pointer-events:none and is placed under .section-inner content (which has z-index:1).
+     Therefore text and buttons are not dimmed — only the background gets the darker tint.
+   - Insert your logo image inside .bubble as: <div class="bubble"><img src="logo.png" alt=""></div>
+   - Footer expects HTML structure: .site-footer > .foot-inner with .footer-brand, .footer-nav, .footer-ctas, .footer-bottom.
+   - FAQ accordion should be controlled by your existing JS which toggles [hidden] and sets inline maxHeight for smooth animation.
+   - The accent color is --accent; change it once to affect all CTAs.
+*/
+
+/* End of file */
+
+.footer-link-to-tg {
+  color: inherit;            /* сохраняет текущий цвет текста */
+  text-decoration: none;     /* убирает подчёркивание */
+  display: inline-block;     /* чтобы работать с padding/margins при необходимости */
+  cursor: pointer;           /* показывает, что элемент кликабелен */
+}
+
+/* сохраняем визуальный вид при наведении/фокусе, но даём доступный фокус-стиль */
+.footer-link-to-tg:hover { text-decoration: none; }
+.footer-link-to-tg:focus-visible {
+  outline: 3px solid rgba(100,150,200,0.16);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* ===== Mobile menu, FAQ and Contacts improvements (append to styles.css) ===== */
+
+/* Mobile menu layout: top-aligned, roomy tap targets, quick links area at bottom */
+.mobile-menu .mobile-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start; /* keep items at top */
+  gap: 12px;
+  height: 100%;
+  box-sizing: border-box;
+  padding-bottom: 20px; /* leave space for quick links */
+}
+
+/* Mobile nav links: large, left-aligned, full-width tiles */
+.mobile-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 4px 0 4px;
+}
+.mobile-nav a.mobile-link {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--header-foreground);
+  font-weight: 800;
+  font-size: 18px;
+  text-align: left;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background .18s ease, border-color .18s ease, transform .12s ease;
+}
+.mobile-nav a.mobile-link:hover,
+.mobile-nav a.mobile-link:focus {
+  background: rgba(0,0,0,0.04);
+  border-color: rgba(0,0,0,0.04);
+  transform: none;
+}
+
+/* Quick links block inside mobile menu (contacts / help) - sticks visually at bottom */
+.mobile-menu .mobile-quick {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0,0,0,0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Example quick link style */
+.mobile-menu .mobile-quick a {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(0,0,0,0.03);
+  color: var(--header-foreground);
+  text-decoration: none;
+  font-weight:800;
+}
+
+/* Make sure inner content of mobile menu isn't vertically centered */
+.mobile-inner { align-items: stretch; }
+
+/* ===== FAQ heading + column layout on mobile ===== */
+/* Ensure FAQ section title sits at the top and questions flow vertically */
+#logos .section-inner.wrap,
+#logos .section-inner.wrap.narrow {
+  align-items: flex-start !important;
+}
+#logos .section-title {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 12px;
+  align-self: flex-start;
+}
+
+/* FAQ items: already column, ensure spacing and max-width on small screens */
+#logos .faq {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+#logos .faq-item { width: 100%; }
+
+/* FAQ answer smoothing fallback — preserves smooth collapse even on mobile */
+#logos .faq-answer { transition: max-height .42s cubic-bezier(.2,.9,.2,1), padding .28s ease, opacity .24s ease; }
+
+/* ===== Contacts buttons spacing ===== */
+.contacts-right { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+
+/* make contact pills have margin so they don't touch; on mobile make them full-width stacked */
+.contact-pill {
+  display: inline-block;
+  margin: 6px 6px;
+  padding: 12px 16px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.04);
+  color: inherit;
+  text-decoration: none;
+  font-weight:800;
+  transition: transform .12s ease, background .18s ease;
+}
+.contact-pill:hover,
+.contact-pill:focus { transform: translateY(-2px); background: rgba(255,255,255,0.06); }
+
+/* On small screens stack the pills so they do not touch */
+@media (max-width:640px) {
+  .contacts-right { flex-direction: column; align-items:stretch; gap:10px; }
+  .contact-pill { display:block; width:100%; margin:0; padding:12px; border-radius:10px; text-align:center; }
+}
+
+/* ===== Bubble (SF) keep fixed circle for image insertion ===== */
+.bubble {
+  flex: 0 0 auto;        /* don't shrink */
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  border-radius:50%;
+  background:transparent;
+  border:1px solid var(--header-border);
+}
+.bubble img.bubble-img,
+.footer-bubble .footer-logo {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+  border-radius:50%;
+}
+
+/* ===== Minor fixes: ensure section inner left alignment on small screens for consistency ===== */
+@media (max-width:980px) {
+  .section-inner.wrap { flex-direction:column; align-items:flex-start; }
+  .section-inner.wrap.narrow { align-items:flex-start; }
+}
+
+/* Accessibility: visible focus */
+.mobile-nav a.mobile-link:focus-visible,
+.mobile-menu .mobile-quick a:focus-visible {
+  outline: 3px solid rgba(100,150,200,0.16);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ===== Крупные карточки + корректная карусель ===== */
+
+/* карточка: увеличить область изобра��ения */
+.project-card {
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card-bg, #fff);
+  color: var(--card-text, #111);
+  border: 1px solid rgba(0,0,0,0.06);
+  box-shadow: 0 14px 40px rgba(12,18,26,0.06);
+  transition: transform .18s ease, box-shadow .18s ease;
+  display: flex;
+  flex-direction: column;
+  min-height: 520px; /* увеличена общая высота карточки */
+}
+
+/* тело карточки под изображением */
+.proj-body{ padding:18px; display:flex; flex-direction:column; justify-content:space-between; gap:12px; flex:0 0 auto; }
+
+/* Центрированный контейнер карусели (в верхней части карточки) */
+.card-carousel {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: transparent;
+  touch-action: pan-y;
+  flex: 1 0 auto; /* занимает доступное место сверху карточки */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* slides container */
+.card-carousel .slides {
+  display: flex;
+  transition: transform 360ms cubic-bezier(.2,.9,.2,1);
+  will-change: transform;
+  width: 100%;
+  align-items: center;
+}
+
+/* each slide: center image, keep aspect (contain) */
+.card-carousel .slide {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 320px; /* ---- DESKTOP height increased ---- */
+  background: #f6f6f6;
+  overflow: hidden;
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* image: keep original aspect ratio, fit inside frame */
+.card-carousel .slide img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain; /* ключевой момент — не cover */
+  display: block;
+}
+
+/* arrows: hidden by default; appear on hover or focus-within (desktop) */
+.card-carousel .carousel-prev,
+.card-carousel .carousel-next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 0;
+  background: rgba(0,0,0,0.5);
+  color: #fff;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 140ms ease;
+}
+.card-carousel .carousel-prev { left: 10px; }
+.card-carousel .carousel-next { right: 10px; }
+
+.card-carousel:hover .carousel-prev,
+.card-carousel:hover .carousel-next,
+.card-carousel:focus-within .carousel-prev,
+.card-carousel:focus-within .carousel-next {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* dots */
+.card-carousel .carousel-dots {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+}
+.card-carousel .carousel-dots button {
+  width: 10px; height: 10px; border-radius:50%; border:0;
+  background: rgba(255,255,255,0.6); cursor: pointer;
+}
+.card-carousel .carousel-dots button.active { background: var(--accent, #0b6b5a); }
+
+/* MOBILE: show arrows always and reduce height */
+@media (max-width:640px) {
+  .card-carousel .slide { height: 220px; } /* ---- MOBILE height ---- */
+  .card-carousel .carousel-prev,
+  .card-carousel .carousel-next {
+    opacity: 1;
+    pointer-events: auto;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.6);
+  }
+}
+
+/* Ensure card image area stays above overlay tint */
+.card-carousel, .card-carousel .slides, .card-carousel .slide { z-index: 1; }
+
+/* keep proj-body text under the carousel */
+.proj-top h3 { margin: 0; font-size:20px; }
+.proj-top p { margin: 6px 0 0; color: rgba(0,0,0,0.7); }
+
+/* small responsive adjustments */
+@media (max-width:980px){
+  .project-card{ min-height:480px; }
+}
+@media (max-width:640px){
+  .project-card{ min-height:420px; }
+}
+
+
+/* ===== Lightbox overlay + modal carousel styles (append to styles.css) ===== */
+
+.card-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none; /* shown by script */
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  /* dim + blur background behind overlay (supported browsers) */
+  background: rgba(0,0,0,0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-sizing: border-box;
+}
+
+/* modal box */
+.card-lightbox {
+  width: 100%;
+  max-width: 980px;
+  max-height: 90vh;
+  overflow: hidden;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 30px 100px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+}
+
+/* media area (carousel inside modal) */
+.lb-media {
+  position: relative;
+  width: 100%;
+  height: 60vh;
+  min-height: 320px;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* slides container inside modal */
+.lb-slides {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 360ms cubic-bezier(.2,.9,.2,1);
+  will-change: transform;
+}
+.lb-slide {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  box-sizing: border-box;
+}
+.lb-slide img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+/* modal arrows */
+.lb-prev, .lb-next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  border: 0;
+  background: rgba(0,0,0,0.5);
+  color: #fff;
+  font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.lb-prev { left: 12px; }
+.lb-next { right: 12px; }
+
+/* dots */
+.lb-dots {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 6;
+}
+.lb-dots .lb-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255,255,255,0.6);
+  cursor: pointer;
+}
+.lb-dots .lb-dot.active { background: var(--accent, #0b6b5a); }
+
+/* info area */
+.lb-info {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lb-info .lb-title { margin:0; font-size:20px; font-weight:900; }
+.lb-info .lb-desc { margin:0; color: #333; }
+.lb-footer { margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+
+/* dark theme modal adjustments */
+html[data-theme="dark"] .card-lightbox { background: #0f1113; color: #fff; }
+html[data-theme="dark"] .lb-info .lb-desc { color: #ddd; }
+
+/* responsive */
+@media (max-width: 720px) {
+  .card-lightbox { max-width: 96%; }
+  .lb-media { height: 55vh; min-height: 180px; }
+  .lb-prev, .lb-next { width: 46px; height: 46px; font-size: 22px; }
+  .lb-dots { bottom: 8px; }
+}
+
+/* Accessibility focus */
+.lb-prev:focus, .lb-next:focus, .lb-dots .lb-dot:focus, .lb-close-btn:focus {
+  outline: 3px solid rgba(100,150,200,0.16);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* Центрирование и увеличение заголовка "Каталог" в секции #projects */
+#projects .section-title {
+  font-size: 40px;
+  line-height: 1.05;
+  font-weight: 900;
+  text-align: center;
+  width: 100%;
+  margin: 0 0 18px;
+  display: block;
+  color: inherit;
+}
+
+/* Если .section-inner.wrap — flex-контейнер, заставим заголовок центрироваться по вертикали */
+#projects .section-inner.wrap {
+  align-items: center; /* сохраняет прочие элементы выровненными по центру по вертикали */
+}
+
+/* Гарантируем, что сам заголовок не “прилипает” к краям при flex-раскладке */
+#projects .section-inner.wrap .section-title {
+  align-self: center;
+}
+
+/* Мобильная версия — чуть меньше размер шрифта */
+@media (max-width:640px) {
+  #projects .section-title {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+}
+
+/* 1) Размытие фоновой области в карточке под картинкой,
+   при этом <img> остаётся по центру (contain) */
+.card-carousel .slide {
+  position: relative;
+  overflow: hidden;
+  background: #f6f6f6;
+}
+
+/* Псевдоэлемент с фоновым изображением (берётся из --bg) */
+.card-carousel .slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: var(--bg, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: blur(14px) saturate(1.05) contrast(0.96);
+  transform: scale(1.06); /* чуть увеличим, чтобы не было краёв после blur */
+  transition: filter 300ms ease, opacity 300ms ease;
+  opacity: 1;
+  pointer-events: none;
+}
+
+/* Если хотите слабее размытие на мобильных */
+@media (max-width:640px) {
+  .card-carousel .slide::before { filter: blur(10px) saturate(1.02) contrast(0.98); transform: scale(1.04); }
+}
+
+/* Само изображение — поверх размытого фона, центрировано и без обрезки */
+.card-carousel .slide img {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain; /* главное: не cover, а contain */
+  display: block;
+}
+
+/* Если фон не задан, чуть подсвечиваем область нейтральным цветом */
+.card-carousel .slide:not([style*="--bg"])::before {
+  background-color: #f6f6f6;
+  filter: blur(0);
+  opacity: 0.5;
+}
+
+/* Небольшой эффект при наведении: фон становится чуть резче/контрастнее */
+.card-carousel .slide:hover::before,
+.card-carousel .slide:focus-within::before {
+  filter: blur(12px) saturate(1.08) contrast(1.02);
+  transform: scale(1.07);
+}
+
+/* Описание в карточках — белое в ночном режиме */
+html[data-theme="dark"] .project-card .proj-top p,
+html[data-theme="dark"] .project-card .proj-body p,
+html[data-theme="dark"] .project-card .proj-top .section-desc {
+  color: #ffffff !important;
+  opacity: 0.98 !important;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.35); /* лёгкое подспорье для читабельности на ярком фоне */
+}
+
+/* При необходимости сделать заголовок и цену ещё ярче */
+html[data-theme="dark"] .project-card .proj-top h3,
+html[data-theme="dark"] .project-card .price-now {
+  color: #ffffff !important;
+  text-shadow: none;
+}
+
+/* FIX: гарантируем кликабельность стрелок карусели (находятся поверх размытого фона) */
+.card-carousel { position: relative; }
+.card-carousel .slides { z-index: 1; position: relative; } /* слайды под кнопками */
+.card-carousel .carousel-prev,
+.card-carousel .carousel-next {
+  z-index: 9999 !important;         /* поверх всего */
+  pointer-events: auto !important;  /* обязательно кликабельны */
+  background-clip: padding-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Убедимся, что точки тоже кликабельны */
+.card-carousel .carousel-dots,
+.card-carousel .carousel-dots button,
+.card-carousel .carousel-dot {
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+}
+
+/* Если кнопки скрыты визуально (opacity:0) — они все равно будут обрабатываться;
+   при желании можно сделать их видимыми чуть раньше, но оставил как есть. *//* FIX: гарантируем кликабельность стрелок карусели (находятся поверх размытого фона) */
+.card-carousel { position: relative; }
+.card-carousel .slides { z-index: 1; position: relative; } /* слайды под кнопками */
+.card-carousel .carousel-prev,
+.card-carousel .carousel-next {
+  z-index: 9999 !important;         /* поверх всего */
+  pointer-events: auto !important;  /* обязательно кликабельны */
+  background-clip: padding-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Убедимся, что точки тоже кликабельны */
+.card-carousel .carousel-dots,
+.card-carousel .carousel-dots button,
+.card-carousel .carousel-dot {
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+}
+
+/* Если кнопки скрыты визуально (opacity:0) — они все равно будут обрабатываться;
+   при желании можно сделать их видимыми чуть раньше, но оставил как есть. */
+
+/* Logo viewer — вставьте в конец styles.css */
+.vash-logo-overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 12000;
+  background: rgba(0,0,0,0.36);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity 200ms ease;
+  opacity: 0;
+}
+
+.vash-logo-overlay.open {
+  display: flex;
+  opacity: 1;
+}
+
+/* Круглый контейнер с логотипом */
+.vash-logo-viewer {
+  width: min(60vw, 420px);
+  height: min(60vw, 420px);
+  max-width: 420px;
+  max-height: 420px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255,255,255,0.02);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 25px 60px rgba(0,0,0,0.45);
+  transform: scale(0.98);
+  transition: transform 240ms cubic-bezier(.2,.9,.2,1), box-shadow 200ms;
+}
+
+/* Немного "поп" эффекта при открытии */
+.vash-logo-overlay.open .vash-logo-viewer { transform: scale(1); }
+
+/* изображение логотипа — центрированное, без обрезки */
+.vash-logo-viewer img.vash-logo-img {
+  max-width: 88%;
+  max-height: 88%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+/* кнопка закрыть (скрыта по умолчанию, видна на фокусе) */
+.vash-logo-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: rgba(0,0,0,0.45);
+  color: #fff;
+  border: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  z-index: 12010;
+  display: none;
+}
+.vash-logo-overlay:focus-within .vash-logo-close,
+.vash-logo-close:focus { display: block; outline: 3px solid rgba(100,150,200,0.16); }
+
+/* Mobile tweaks */
+@media (max-width: 520px) {
+  .vash-logo-viewer { width: 84vw; height: 84vw; max-width: none; max-height: none; }
+  .vash-logo-close { top: 10px; right: 10px; padding: 8px; }
+}
+
+/* Плавное появление логотипа: fade + scale */
+.vash-logo-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 12000;
+  background: rgba(0,0,0,0.36);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms cubic-bezier(.2,.9,.2,1);
+}
+
+.vash-logo-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* viewer scale animation */
+.vash-logo-viewer {
+  width: min(60vw, 420px);
+  height: min(60vw, 420px);
+  max-width: 420px;
+  max-height: 420px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255,255,255,0.02);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 25px 60px rgba(0,0,0,0.45);
+  transform: scale(0.92);
+  transition: transform 300ms cubic-bezier(.2,.9,.2,1), box-shadow 200ms;
+  will-change: transform;
+}
+
+.vash-logo-overlay.open .vash-logo-viewer {
+  transform: scale(1);
+}
+
+/* optional subtle pop for image */
+.vash-logo-viewer img.vash-logo-img {
+  max-width: 88%;
+  max-height: 88%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  transform: translateZ(0);
+  transition: transform 320ms cubic-bezier(.2,.9,.2,1), opacity 220ms ease;
+  opacity: 1;
+}
+
+/* when overlay is not open, make img slightly faded to avoid flash */
+.vash-logo-overlay:not(.open) .vash-logo-img { opacity: 0.0001; }
+
+.price-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Inter', sans-serif;
+  flex-wrap: wrap;
+}
+
+/* Новая цена - жирная, основной цвет */
+.price-now {
+  font-size: 18px;
+  font-weight: 700;
+  color: #222; /* основной цвет цены */
+  line-height: 1.2;
+}
+
+/* Старая цена - тонкая, серый, зачёркнутая, по центру относительно новой */
+.price-old {
+  font-size: 14px;
+  font-weight: 400;
+  color: #888;
+  text-decoration: line-through;
+  line-height: 1.2;
+  display: flex;
+  align-items: center; /* выравнивание по середине новой цены */
+}
+
+/* Бейдж скидки - текст, красный, рядом с кнопкой */
+.price-save-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e63946;
+  margin-left: auto; /* прижмёт к правой стороне, рядом с кнопкой */
+  white-space: nowrap;
+}
+
+/* Мобильная адаптация */
+@media (max-width:720px) {
+  .price-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .price-save-text {
+    margin-left: 0;
+    margin-top: 4px;
+  }
+}
+
+/* Тёмная тема */
+html[data-theme="dark"] .price-now {
+  color: #fff;
+}
+html[data-theme="dark"] .price-old {
+  color: #bbb;
+}
+html[data-theme="dark"] .price-save-text {
+  color: #ff6b6b;
+}
+
+
+/* Mobile header spacing — stronger rules with !important to avoid overrides */
+.header-inner {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Left block: allow it to shrink but keep min-width:0 so ellipsis works */
+.header-inner .left,
+.header-inner .brand-wrap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important; /* important for text-overflow to work */
+}
+
+/* Brand name: take remaining space, but truncate with ellipsis on small screens */
+.brand-name,
+.header-inner .brand-name {
+  display: inline-block !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+/* Controls: stick to right and do not shrink */
+.controls {
+  margin-left: auto !important;
+  display: flex !important;
+  gap: 8px !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+}
+
+/* Cart button / burger: comfortable touch size and spacing */
+.cart-btn, .burger {
+  min-width: 44px !important;
+  height: 44px !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+/* Extra gap on very narrow screens */
+@media (max-width: 480px) {
+  .brand-name { max-width: 110px !important; }
+  .controls { gap: 10px !important; }
+  .header-inner { padding-left: 10px !important; padding-right: 10px !important; }
+}
